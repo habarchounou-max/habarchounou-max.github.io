@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinanceOS — Gestion de Mandats</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08090c;
+    --surface: #0f1117;
+    --surface2: #161921;
+    --surface3: #1e2130;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --gold: #c9a84c;
+    --gold2: #e4c97e;
+    --gold-dim: rgba(201,168,76,0.15);
+    --gold-glow: rgba(201,168,76,0.08);
+    --green: #2ecc8a;
+    --green-dim: rgba(46,204,138,0.12);
+    --red: #e05c6a;
+    --red-dim: rgba(224,92,106,0.12);
+    --blue: #4fa3e0;
+    --blue-dim: rgba(79,163,224,0.12);
+    --purple: #9b6dff;
+    --purple-dim: rgba(155,109,255,0.12);
+    --text: #e8eaf0;
+    --text2: #9aa0b8;
+    --text3: #5a6080;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 24px 60px rgba(0,0,0,0.6);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background ambient */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 80% 10%, rgba(201,168,76,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 10% 80%, rgba(79,163,224,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0;
+    width: 240px; height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    transition: transform 0.3s ease;
+  }
+
+  .logo {
+    padding: 28px 24px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-mark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+  }
+
+  .logo-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text);
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 2px;
+    font-weight: 300;
+  }
+
+  .nav {
+    flex: 1;
+    padding: 20px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+  }
+
+  .nav-section {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 12px 12px 6px;
+    font-weight: 500;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text2);
+    font-size: 13.5px;
+    font-weight: 400;
+    position: relative;
+  }
+
+  .nav-item:hover {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  .nav-item.active {
+    background: var(--gold-dim);
+    color: var(--gold);
+    font-weight: 500;
+  }
+
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 50%;
+    transform: translateY(-50%);
+    width: 3px; height: 60%;
+    background: var(--gold);
+    border-radius: 0 3px 3px 0;
+  }
+
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .nav-badge {
+    margin-left: auto;
+    background: var(--gold);
+    color: var(--bg);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 20px;
+  }
+
+  .sidebar-footer {
+    padding: 16px 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .user-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), var(--purple));
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 13px;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .user-info .name { font-size: 13px; font-weight: 500; }
+  .user-info .role { font-size: 11px; color: var(--text3); }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: 240px;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    position: sticky;
+    top: 0;
+    background: rgba(8,9,12,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 50;
+  }
+
+  .page-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 24px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    font-family: 'Outfit', sans-serif;
+  }
+
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    color: var(--bg);
+  }
+
+  .btn-gold:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(201,168,76,0.3);
+  }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+  }
+
+  .btn-outline:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .notif-btn {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-sm);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    position: relative;
+    font-size: 16px;
+    transition: all 0.2s;
+  }
+
+  .notif-btn:hover { border-color: var(--gold); }
+
+  .notif-dot {
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 7px; height: 7px;
+    background: var(--red);
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+  }
+
+  /* ── CONTENT ── */
+  .content {
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  /* ── KPI GRID ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+    cursor: default;
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .kpi-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .kpi-card:hover::before { opacity: 1; }
+
+  .kpi-card.gold { border-top: 2px solid var(--gold); }
+  .kpi-card.green { border-top: 2px solid var(--green); }
+  .kpi-card.red { border-top: 2px solid var(--red); }
+  .kpi-card.blue { border-top: 2px solid var(--blue); }
+
+  .kpi-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .kpi-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    font-weight: 500;
+  }
+
+  .kpi-icon {
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+  }
+
+  .kpi-icon.gold { background: var(--gold-dim); }
+  .kpi-icon.green { background: var(--green-dim); }
+  .kpi-icon.red { background: var(--red-dim); }
+  .kpi-icon.blue { background: var(--blue-dim); }
+
+  .kpi-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+
+  .kpi-value.gold { color: var(--gold2); }
+  .kpi-value.green { color: var(--green); }
+  .kpi-value.red { color: var(--red); }
+  .kpi-value.blue { color: var(--blue); }
+
+  .kpi-change {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 400;
+    padding: 3px 8px;
+    border-radius: 20px;
+  }
+
+  .kpi-change.up { background: var(--green-dim); color: var(--green); }
+  .kpi-change.down { background: var(--red-dim); color: var(--red); }
+
+  /* ── TWO COL LAYOUT ── */
+  .two-col { display: grid; grid-template-columns: 1fr 380px; gap: 20px; }
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+
+  .card-subtitle {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 2px;
+    font-weight: 300;
+  }
+
+  .card-body { padding: 24px; }
+
+  .tag {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  .tag-gold { background: var(--gold-dim); color: var(--gold); }
+  .tag-green { background: var(--green-dim); color: var(--green); }
+  .tag-red { background: var(--red-dim); color: var(--red); }
+  .tag-blue { background: var(--blue-dim); color: var(--blue); }
+  .tag-purple { background: var(--purple-dim); color: var(--purple); }
+
+  /* ── MINI CHART ── */
+  .chart-container {
+    position: relative;
+    height: 220px;
+    margin-top: 8px;
+  }
+
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    height: 180px;
+    padding-bottom: 24px;
+    position: relative;
+  }
+
+  .bar-chart::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .bar-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  .bar {
+    width: 100%;
+    border-radius: 6px 6px 0 0;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    cursor: pointer;
+  }
+
+  .bar:hover { filter: brightness(1.2); }
+
+  .bar.income { background: linear-gradient(180deg, var(--green), rgba(46,204,138,0.4)); }
+  .bar.expense { background: linear-gradient(180deg, var(--red), rgba(224,92,106,0.4)); }
+
+  .bar-label {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── LINE CHART ── */
+  .line-chart-svg {
+    width: 100%;
+    height: 120px;
+  }
+
+  /* ── MANDATS ── */
+  .mandat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mandat-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .mandat-item::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+  }
+
+  .mandat-item.actif::before { background: var(--green); }
+  .mandat-item.en-cours::before { background: var(--gold); }
+  .mandat-item.termine::before { background: var(--text3); }
+
+  .mandat-item:hover { border-color: var(--border2); transform: translateX(2px); }
+
+  .mandat-avatar {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .mandat-info { flex: 1; min-width: 0; }
+  .mandat-name { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mandat-type { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+  .mandat-amount {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .mandat-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gold2);
+  }
+
+  .mandat-date { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+  /* ── TRANSACTIONS TABLE ── */
+  .tx-table { width: 100%; border-collapse: collapse; }
+
+  .tx-table th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+    font-family: 'Outfit', sans-serif;
+  }
+
+  .tx-table td {
+    padding: 13px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tx-table tr:last-child td { border-bottom: none; }
+  .tx-table tr:hover td { background: var(--surface2); }
+
+  .tx-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: inline-grid;
+    place-items: center;
+    font-size: 14px;
+  }
+
+  .tx-cat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .tx-amount {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+  }
+
+  .tx-amount.credit { color: var(--green); }
+  .tx-amount.debit { color: var(--red); }
+
+  /* ── DONUT ── */
+  .donut-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .donut-svg { flex-shrink: 0; }
+
+  .donut-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .legend-label { color: var(--text2); flex: 1; }
+
+  .legend-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .legend-pct {
+    font-size: 11px;
+    color: var(--text3);
+    min-width: 32px;
+    text-align: right;
+  }
+
+  /* ── BUDGET BARS ── */
+  .budget-list { display: flex; flex-direction: column; gap: 16px; }
+
+  .budget-item {}
+  .budget-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .budget-name { font-size: 13px; color: var(--text2); }
+  .budget-amounts { font-size: 12px; font-family: 'DM Mono', monospace; color: var(--text3); }
+  .budget-amounts span { color: var(--text); }
+
+  .progress-track {
+    height: 6px;
+    background: var(--surface3);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 20px;
+    transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* ── ALERT CARDS ── */
+  .alerts { display: flex; flex-direction: column; gap: 10px; }
+
+  .alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid;
+    font-size: 13px;
+  }
+
+  .alert-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .alert-title { font-weight: 500; margin-bottom: 2px; }
+  .alert-desc { font-size: 11.5px; opacity: 0.7; }
+
+  .alert.warn { background: rgba(201,168,76,0.07); border-color: rgba(201,168,76,0.2); color: var(--gold2); }
+  .alert.danger { background: rgba(224,92,106,0.07); border-color: rgba(224,92,106,0.2); color: var(--red); }
+  .alert.info { background: rgba(79,163,224,0.07); border-color: rgba(79,163,224,0.2); color: var(--blue); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    z-index: 200;
+    place-items: center;
+  }
+
+  .modal-overlay.open { display: grid; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    width: 560px;
+    max-width: 95vw;
+    box-shadow: var(--shadow);
+    animation: modalIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.92) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    padding: 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 500;
+  }
+
+  .modal-close {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    background: var(--surface2);
+    border: none;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 16px;
+    display: grid;
+    place-items: center;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover { background: var(--red-dim); color: var(--red); }
+
+  .modal-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 11.5px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .form-input {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 13.5px;
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    transition: all 0.2s;
+    outline: none;
+    width: 100%;
+  }
+
+  .form-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
+  .form-input::placeholder { color: var(--text3); }
+
+  select.form-input { cursor: pointer; }
+  select.form-input option { background: var(--surface2); }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text3);
+  }
+
+  .tab.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.4);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1200px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .two-col { grid-template-columns: 1fr; }
+    .three-col { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .content { padding: 16px; }
+    .topbar { padding: 0 16px; }
+    .three-col { grid-template-columns: 1fr; }
+    .menu-btn { display: flex !important; }
+  }
+
+  .menu-btn {
+    display: none;
+    width: 36px; height: 36px;
+    border-radius: var(--radius-sm);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  /* ── MICRO ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .kpi-card { animation: fadeUp 0.5s ease both; }
+  .kpi-card:nth-child(1) { animation-delay: 0.05s; }
+  .kpi-card:nth-child(2) { animation-delay: 0.1s; }
+  .kpi-card:nth-child(3) { animation-delay: 0.15s; }
+  .kpi-card:nth-child(4) { animation-delay: 0.2s; }
+
+  .card { animation: fadeUp 0.5s ease 0.25s both; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 20px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border2); }
+
+  /* ── TOOLTIP ── */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    white-space: nowrap;
+    z-index: 999;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 0;
+  }
+
+  /* ── SECTION INDICATOR ── */
+  .section-page { display: none; }
+  .section-page.active { display: flex; flex-direction: column; gap: 28px; }
+
+  /* SPARKLINE */
+  .sparkline { display: flex; align-items: flex-end; gap: 3px; height: 32px; }
+  .spark-bar { flex: 1; border-radius: 2px 2px 0 0; opacity: 0.7; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="logo">
+    <div class="logo-mark">
+      <div class="logo-icon">💎</div>
+      <div>
+        <div class="logo-text">FinanceOS</div>
+        <div class="logo-sub">Gestion de mandats</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section">Principal</div>
+    <div class="nav-item active" onclick="goTo('dashboard')">
+      <span class="nav-icon">⬡</span> Tableau de bord
+    </div>
+    <div class="nav-item" onclick="goTo('mandats')">
+      <span class="nav-icon">📋</span> Mandats
+      <span class="nav-badge">6</span>
+    </div>
+    <div class="nav-item" onclick="goTo('transactions')">
+      <span class="nav-icon">⇅</span> Transactions
+    </div>
+
+    <div class="divider"></div>
+    <div class="nav-section">Analyse</div>
+    <div class="nav-item" onclick="goTo('budget')">
+      <span class="nav-icon">◎</span> Budget & Dépenses
+    </div>
+    <div class="nav-item" onclick="goTo('rapports')">
+      <span class="nav-icon">📈</span> Rapports
+    </div>
+
+    <div class="divider"></div>
+    <div class="nav-section">Outils</div>
+    <div class="nav-item" onclick="goTo('previsions')">
+      <span class="nav-icon">🔮</span> Prévisions
+    </div>
+    <div class="nav-item" onclick="goTo('alertes')">
+      <span class="nav-icon">🔔</span> Alertes
+      <span class="nav-badge" style="background:var(--red);color:white">3</span>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar">JD</div>
+      <div class="user-info">
+        <div class="name">Jean Dupont</div>
+        <div class="role">Gestionnaire</div>
+      </div>
+      <span style="margin-left:auto;color:var(--text3);font-size:14px">⚙</span>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:14px">
+      <button class="menu-btn" id="menuBtn" onclick="toggleSidebar()">☰</button>
+      <div>
+        <div class="page-title" id="pageTitle">Tableau de bord</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:1px" id="pageDate"></div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="notif-btn" onclick="goTo('alertes')" data-tip="Alertes">🔔<div class="notif-dot"></div></div>
+      <button class="btn btn-outline" onclick="openModal()">+ Mandat</button>
+      <button class="btn btn-gold" onclick="openTxModal()">+ Transaction</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content" id="mainContent">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="section-page active" id="page-dashboard">
+
+      <!-- KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card gold">
+          <div class="kpi-header">
+            <div>
+              <div class="kpi-label">Patrimoine Total</div>
+            </div>
+            <div class="kpi-icon gold">💰</div>
+          </div>
+          <div class="kpi-value gold">248 400 €</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+            <span class="kpi-change up">▲ +5,3%</span>
+            <span style="font-size:11px;color:var(--text3)">vs mois dernier</span>
+          </div>
+          <div class="sparkline" style="margin-top:12px">
+            <div class="spark-bar" style="height:40%;background:var(--gold)"></div>
+            <div class="spark-bar" style="height:55%;background:var(--gold)"></div>
+            <div class="spark-bar" style="height:45%;background:var(--gold)"></div>
+            <div class="spark-bar" style="height:70%;background:var(--gold)"></div>
+            <div class="spark-bar" style="height:60%;background:var(--gold)"></div>
+            <div class="spark-bar" style="height:80%;background:var(--gold)"></div>
+            <div class="spark-bar" style="height:75%;background:var(--gold)"></div>
+            <div class="spark-bar" style="height:100%;background:var(--gold2)"></div>
+          </div>
+        </div>
+
+        <div class="kpi-card green">
+          <div class="kpi-header">
+            <div><div class="kpi-label">Recettes Mandats</div></div>
+            <div class="kpi-icon green">📥</div>
+          </div>
+          <div class="kpi-value green">38 750 €</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+            <span class="kpi-change up">▲ +12,1%</span>
+            <span style="font-size:11px;color:var(--text3)">ce mois</span>
+          </div>
+          <div class="sparkline" style="margin-top:12px">
+            <div class="spark-bar" style="height:50%;background:var(--green)"></div>
+            <div class="spark-bar" style="height:65%;background:var(--green)"></div>
+            <div class="spark-bar" style="height:55%;background:var(--green)"></div>
+            <div class="spark-bar" style="height:80%;background:var(--green)"></div>
+            <div class="spark-bar" style="height:70%;background:var(--green)"></div>
+            <div class="spark-bar" style="height:90%;background:var(--green)"></div>
+            <div class="spark-bar" style="height:85%;background:var(--green)"></div>
+            <div class="spark-bar" style="height:100%;background:var(--green)"></div>
+          </div>
+        </div>
+
+        <div class="kpi-card red">
+          <div class="kpi-header">
+            <div><div class="kpi-label">Charges & Dépenses</div></div>
+            <div class="kpi-icon red">📤</div>
+          </div>
+          <div class="kpi-value red">12 340 €</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+            <span class="kpi-change down">▼ +3,7%</span>
+            <span style="font-size:11px;color:var(--text3)">ce mois</span>
+          </div>
+          <div class="sparkline" style="margin-top:12px">
+            <div class="spark-bar" style="height:60%;background:var(--red)"></div>
+            <div class="spark-bar" style="height:45%;background:var(--red)"></div>
+            <div class="spark-bar" style="height:70%;background:var(--red)"></div>
+            <div class="spark-bar" style="height:50%;background:var(--red)"></div>
+            <div class="spark-bar" style="height:80%;background:var(--red)"></div>
+            <div class="spark-bar" style="height:65%;background:var(--red)"></div>
+            <div class="spark-bar" style="height:55%;background:var(--red)"></div>
+            <div class="spark-bar" style="height:100%;background:var(--red)"></div>
+          </div>
+        </div>
+
+        <div class="kpi-card blue">
+          <div class="kpi-header">
+            <div><div class="kpi-label">Solde Net</div></div>
+            <div class="kpi-icon blue">⚖</div>
+          </div>
+          <div class="kpi-value blue">26 410 €</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+            <span class="kpi-change up">▲ +18,9%</span>
+            <span style="font-size:11px;color:var(--text3)">ce mois</span>
+          </div>
+          <div class="sparkline" style="margin-top:12px">
+            <div class="spark-bar" style="height:30%;background:var(--blue)"></div>
+            <div class="spark-bar" style="height:50%;background:var(--blue)"></div>
+            <div class="spark-bar" style="height:40%;background:var(--blue)"></div>
+            <div class="spark-bar" style="height:65%;background:var(--blue)"></div>
+            <div class="spark-bar" style="height:55%;background:var(--blue)"></div>
+            <div class="spark-bar" style="height:75%;background:var(--blue)"></div>
+            <div class="spark-bar" style="height:70%;background:var(--blue)"></div>
+            <div class="spark-bar" style="height:100%;background:var(--blue)"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARTS + MANDATS -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Flux Financiers</div>
+              <div class="card-subtitle">Recettes vs Dépenses — 6 derniers mois</div>
+            </div>
+            <div class="tabs" style="width:auto">
+              <div class="tab active">6M</div>
+              <div class="tab">1A</div>
+              <div class="tab">Tout</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div style="display:flex;gap:16px;margin-bottom:16px">
+              <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3)">
+                <div style="width:10px;height:10px;border-radius:3px;background:var(--green)"></div>Recettes
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3)">
+                <div style="width:10px;height:10px;border-radius:3px;background:var(--red)"></div>Dépenses
+              </div>
+            </div>
+            <div class="bar-chart" id="barChart"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Mandats Récents</div>
+              <div class="card-subtitle">6 mandats actifs</div>
+            </div>
+            <span class="tag tag-green">Actifs</span>
+          </div>
+          <div class="card-body" style="padding:16px">
+            <div class="mandat-list" id="mandatList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRANSACTIONS + DONUT -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Dernières Transactions</div>
+              <div class="card-subtitle">Mises à jour en temps réel</div>
+            </div>
+            <button class="btn btn-outline" style="font-size:12px;padding:6px 14px" onclick="goTo('transactions')">Voir tout →</button>
+          </div>
+          <div class="card-body" style="padding:0">
+            <table class="tx-table" id="txTable"></table>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Répartition</div>
+                <div class="card-subtitle">Par catégorie</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="donut-wrapper" id="donutWrapper"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Alertes</div>
+              </div>
+              <span class="tag tag-red">3 nouvelles</span>
+            </div>
+            <div class="card-body" style="padding:12px">
+              <div class="alerts">
+                <div class="alert warn">
+                  <div class="alert-icon">⚠</div>
+                  <div>
+                    <div class="alert-title">Mandat Durand — Échéance proche</div>
+                    <div class="alert-desc">Expire dans 5 jours · 12 000 €</div>
+                  </div>
+                </div>
+                <div class="alert danger">
+                  <div class="alert-icon">⛔</div>
+                  <div>
+                    <div class="alert-title">Budget Charges dépassé</div>
+                    <div class="alert-desc">108% du plafond mensuel atteint</div>
+                  </div>
+                </div>
+                <div class="alert info">
+                  <div class="alert-icon">ℹ</div>
+                  <div>
+                    <div class="alert-title">Virement reçu — Martin SA</div>
+                    <div class="alert-desc">+8 400 € · Mandat #MND-004</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══ MANDATS PAGE ══ -->
+    <div class="section-page" id="page-mandats">
+      <div class="kpi-grid">
+        <div class="kpi-card gold">
+          <div class="kpi-header"><div class="kpi-label">Total Mandats</div><div class="kpi-icon gold">📋</div></div>
+          <div class="kpi-value gold">6</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:8px">4 actifs · 1 en cours · 1 terminé</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-header"><div class="kpi-label">Valeur Totale</div><div class="kpi-icon green">💵</div></div>
+          <div class="kpi-value green">94 500 €</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:8px">Engagements en cours</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-header"><div class="kpi-label">Commissions</div><div class="kpi-icon blue">%</div></div>
+          <div class="kpi-value blue">4 725 €</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:8px">5% en moyenne</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-header"><div class="kpi-label">Expirant bientôt</div><div class="kpi-icon red">⏰</div></div>
+          <div class="kpi-value red">2</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:8px">Dans les 30 prochains jours</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Tous les Mandats</div>
+            <div class="card-subtitle">Gestion complète de vos mandats</div>
+          </div>
+          <button class="btn btn-gold" onclick="openModal()">+ Nouveau Mandat</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <table class="tx-table" id="mandatFullTable"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TRANSACTIONS PAGE ══ -->
+    <div class="section-page" id="page-transactions">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Toutes les Transactions</div>
+            <div class="card-subtitle">Historique complet</div>
+          </div>
+          <button class="btn btn-gold" onclick="openTxModal()">+ Ajouter</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <table class="tx-table" id="txFullTable"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ BUDGET PAGE ══ -->
+    <div class="section-page" id="page-budget">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Budget Mensuel</div>
+              <div class="card-subtitle">Mars 2026</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="budget-list">
+              <div class="budget-item">
+                <div class="budget-header"><span class="budget-name">🏢 Charges fixes</span><span class="budget-amounts"><span>4 200 €</span> / 4 000 €</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:105%;background:var(--red)"></div></div>
+              </div>
+              <div class="budget-item">
+                <div class="budget-header"><span class="budget-name">📱 Abonnements</span><span class="budget-amounts"><span>580 €</span> / 800 €</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:72%;background:var(--blue)"></div></div>
+              </div>
+              <div class="budget-item">
+                <div class="budget-header"><span class="budget-name">🚗 Transport</span><span class="budget-amounts"><span>1 200 €</span> / 1 500 €</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:80%;background:var(--gold)"></div></div>
+              </div>
+              <div class="budget-item">
+                <div class="budget-header"><span class="budget-name">📦 Autres</span><span class="budget-amounts"><span>340 €</span> / 700 €</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:48%;background:var(--green)"></div></div>
+              </div>
+              <div class="budget-item">
+                <div class="budget-header"><span class="budget-name">💼 Services Pro</span><span class="budget-amounts"><span>2 900 €</span> / 3 500 €</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:83%;background:var(--purple)"></div></div>
+              </div>
+              <div class="budget-item">
+                <div class="budget-header"><span class="budget-name">🎯 Marketing</span><span class="budget-amounts"><span>1 200 €</span> / 2 000 €</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:60%;background:var(--gold)"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Répartition Dépenses</div>
+              <div class="card-subtitle">Donut interactif</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="donut-wrapper" id="budgetDonut"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Évolution Mensuelle</div>
+            <div class="card-subtitle">12 derniers mois</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="bar-chart" id="budgetChart" style="height:160px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ RAPPORTS PAGE ══ -->
+    <div class="section-page" id="page-rapports">
+      <div class="three-col">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Rapport Mensuel</div></div>
+          <div class="card-body">
+            <div style="font-size:13px;color:var(--text2);line-height:1.8">
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Total recettes</span><span style="color:var(--green);font-family:'DM Mono',monospace">+38 750 €</span></div>
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Total charges</span><span style="color:var(--red);font-family:'DM Mono',monospace">-12 340 €</span></div>
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Commissions</span><span style="color:var(--gold);font-family:'DM Mono',monospace">-4 725 €</span></div>
+              <div style="display:flex;justify-content:space-between;padding:10px 0;font-size:15px;font-weight:600"><span>Bénéfice net</span><span style="color:var(--green);font-family:'DM Mono',monospace">+21 685 €</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Taux de Réalisation</div></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+            <div style="text-align:center">
+              <svg width="120" height="120" viewBox="0 0 120 120" style="display:block;margin:0 auto">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--surface3)" stroke-width="10"/>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--green)" stroke-width="10"
+                  stroke-dasharray="251.2" stroke-dashoffset="45" stroke-linecap="round"
+                  transform="rotate(-90 60 60)"/>
+                <text x="60" y="65" text-anchor="middle" fill="var(--text)" font-size="22" font-family="Cormorant Garamond,serif" font-weight="600">82%</text>
+              </svg>
+              <div style="font-size:12px;color:var(--text3);margin-top:8px">Objectif mensuel atteint</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Performance</div></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;font-size:13px;align-items:center">
+              <span style="color:var(--text2)">Mandats traités</span>
+              <span class="tag tag-blue">6 / 8</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;align-items:center">
+              <span style="color:var(--text2)">Délai moyen</span>
+              <span class="tag tag-green">4.2 jours</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;align-items:center">
+              <span style="color:var(--text2)">Satisfaction</span>
+              <span class="tag tag-gold">★ 4.8/5</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;align-items:center">
+              <span style="color:var(--text2)">Taux de renouvellement</span>
+              <span class="tag tag-purple">92%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PREVISIONS PAGE ══ -->
+    <div class="section-page" id="page-previsions">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Prévisions Financières</div>
+            <div class="card-subtitle">Projection sur 12 mois basée sur vos données historiques</div>
+          </div>
+          <span class="tag tag-blue">IA Analyse</span>
+        </div>
+        <div class="card-body">
+          <div class="kpi-grid" style="margin-bottom:24px">
+            <div class="kpi-card gold" style="animation:none">
+              <div class="kpi-label">Recettes prévisionnelles</div>
+              <div class="kpi-value gold" style="font-size:26px;margin-top:8px">425 000 €</div>
+              <div style="font-size:11px;color:var(--text3);margin-top:4px">12 mois</div>
+            </div>
+            <div class="kpi-card green" style="animation:none">
+              <div class="kpi-label">Charges estimées</div>
+              <div class="kpi-value green" style="font-size:26px;margin-top:8px">148 000 €</div>
+              <div style="font-size:11px;color:var(--text3);margin-top:4px">12 mois</div>
+            </div>
+            <div class="kpi-card blue" style="animation:none">
+              <div class="kpi-label">Bénéfice projeté</div>
+              <div class="kpi-value blue" style="font-size:26px;margin-top:8px">277 000 €</div>
+              <div style="font-size:11px;color:var(--text3);margin-top:4px">12 mois</div>
+            </div>
+            <div class="kpi-card" style="animation:none;border-top:2px solid var(--purple)">
+              <div class="kpi-label">Confiance IA</div>
+              <div class="kpi-value" style="font-size:26px;margin-top:8px;color:var(--purple)">87%</div>
+              <div style="font-size:11px;color:var(--text3);margin-top:4px">Fiabilité prévision</div>
+            </div>
+          </div>
+          <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:16px;border:1px solid var(--border)">
+            <div style="font-size:13px;color:var(--text2);line-height:1.7">
+              💡 <strong style="color:var(--gold)">Recommandation IA :</strong> Sur la base de vos 6 mandats actifs et de votre historique, une augmentation de 15% est prévisible au T2 2026. Il est conseillé de renégocier le mandat Durand avant son expiration pour sécuriser cette croissance.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ALERTES PAGE ══ -->
+    <div class="section-page" id="page-alertes">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Centre d'Alertes</div>
+            <div class="card-subtitle">Notifications et avertissements</div>
+          </div>
+          <span class="tag tag-red">3 non lues</span>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+          <div class="alert warn">
+            <div class="alert-icon">⚠</div>
+            <div>
+              <div class="alert-title">Mandat Durand — Échéance J-5</div>
+              <div class="alert-desc">Le mandat #MND-002 expire dans 5 jours. Valeur : 12 000 €. Action recommandée : renouvellement ou clôture.</div>
+            </div>
+          </div>
+          <div class="alert danger">
+            <div class="alert-icon">⛔</div>
+            <div>
+              <div class="alert-title">Budget Charges dépassé — 108%</div>
+              <div class="alert-desc">Le plafond de charges mensuelles (4 000 €) a été dépassé. Montant actuel : 4 200 €. Revoyez vos dépenses.</div>
+            </div>
+          </div>
+          <div class="alert info">
+            <div class="alert-icon">ℹ</div>
+            <div>
+              <div class="alert-title">Virement reçu — Martin SA</div>
+              <div class="alert-desc">Mandat #MND-004 · +8 400 € crédités le 20/03/2026. Solde mis à jour.</div>
+            </div>
+          </div>
+          <div class="alert" style="background:rgba(155,109,255,0.07);border-color:rgba(155,109,255,0.2);color:var(--purple)">
+            <div class="alert-icon">🔮</div>
+            <div>
+              <div class="alert-title">Prévision IA — Hausse attendue T2</div>
+              <div class="alert-desc">L'analyse prévoit +15% de recettes au prochain trimestre. Consultez la section Prévisions pour plus de détails.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+</main>
+
+<!-- MODAL NOUVEAU MANDAT -->
+<div class="modal-overlay" id="mandatModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nouveau Mandat</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Référence</label>
+          <input type="text" class="form-input" placeholder="MND-007" id="mRef">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-input" id="mType">
+            <option>Gestion Locative</option>
+            <option>Gestion Patrimoine</option>
+            <option>Représentation</option>
+            <option>Conseil Financier</option>
+            <option>Autre</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Client / Mandant</label>
+        <input type="text" class="form-input" placeholder="Nom du client" id="mClient">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Montant (€)</label>
+          <input type="number" class="form-input" placeholder="0" id="mAmount">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Commission (%)</label>
+          <input type="number" class="form-input" placeholder="5" id="mCommission">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Date de début</label>
+          <input type="date" class="form-input" id="mStart">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date de fin</label>
+          <input type="date" class="form-input" id="mEnd">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Statut</label>
+        <select class="form-input" id="mStatus">
+          <option>Actif</option>
+          <option>En cours de signature</option>
+          <option>En attente</option>
+          <option>Terminé</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea class="form-input" rows="3" placeholder="Informations complémentaires..." style="resize:vertical;line-height:1.5" id="mNotes"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-gold" onclick="saveMandat()">Enregistrer le mandat</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TRANSACTION -->
+<div class="modal-overlay" id="txModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nouvelle Transaction</div>
+      <button class="modal-close" onclick="closeTxModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-input" id="txType">
+            <option value="credit">Crédit (recette)</option>
+            <option value="debit">Débit (dépense)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Montant (€)</label>
+          <input type="number" class="form-input" placeholder="0.00" id="txAmount">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Libellé</label>
+        <input type="text" class="form-input" placeholder="Description de la transaction" id="txLabel">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Catégorie</label>
+          <select class="form-input" id="txCat">
+            <option>Mandat</option>
+            <option>Commission</option>
+            <option>Charge fixe</option>
+            <option>Transport</option>
+            <option>Services</option>
+            <option>Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" class="form-input" id="txDate">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeTxModal()">Annuler</button>
+      <button class="btn btn-gold" onclick="saveTx()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+const mandats = [
+  { id:'MND-001', client:'Immobilier Leclerc', type:'Gestion Locative', amount:18000, commission:5, status:'actif', start:'2026-01-15', end:'2026-12-31', emoji:'🏢' },
+  { id:'MND-002', client:'Famille Durand', type:'Gestion Patrimoine', amount:12000, commission:4, status:'en-cours', start:'2026-02-01', end:'2026-03-26', emoji:'👨‍👩‍👧' },
+  { id:'MND-003', client:'Société Moreau', type:'Conseil Financier', amount:25000, commission:6, status:'actif', start:'2026-01-01', end:'2026-06-30', emoji:'📊' },
+  { id:'MND-004', client:'Martin SA', type:'Représentation', amount:8400, commission:5, status:'actif', start:'2026-03-01', end:'2026-08-31', emoji:'🤝' },
+  { id:'MND-005', client:'Thomas & Fils', type:'Gestion Locative', amount:15500, commission:5, status:'actif', start:'2025-12-01', end:'2026-11-30', emoji:'🏘' },
+  { id:'MND-006', client:'Invest'Capital', type:'Conseil Financier', amount:35000, commission:7, status:'termine', start:'2025-09-01', end:'2026-02-28', emoji:'📈' }
+];
+
+let transactions = [
+  { id:'TRX-001', label:'Virement Mandat Leclerc', cat:'Mandat', amount:18000, type:'credit', date:'2026-03-20', icon:'🏢' },
+  { id:'TRX-002', label:'Commission Moreau', cat:'Commission', amount:1500, type:'credit', date:'2026-03-19', icon:'💼' },
+  { id:'TRX-003', label:'Charges bureau', cat:'Charge fixe', amount:2400, type:'debit', date:'2026-03-18', icon:'🏢' },
+  { id:'TRX-004', label:'Virement Martin SA', cat:'Mandat', amount:8400, type:'credit', date:'2026-03-17', icon:'🤝' },
+  { id:'TRX-005', label:'Abonnements logiciels', cat:'Services', amount:340, type:'debit', date:'2026-03-16', icon:'💻' },
+  { id:'TRX-006', label:'Transport & déplacements', cat:'Transport', amount:780, type:'debit', date:'2026-03-15', icon:'🚗' },
+  { id:'TRX-007', label:'Thomas & Fils — loyer', cat:'Mandat', amount:1300, type:'credit', date:'2026-03-14', icon:'🏘' },
+  { id:'TRX-008', label:'Honoraires juridiques', cat:'Services', amount:900, type:'debit', date:'2026-03-13', icon:'⚖' }
+];
+
+const months = ['Oct','Nov','Dec','Jan','Fév','Mar'];
+const incomeData = [28000, 31000, 27500, 33000, 35500, 38750];
+const expenseData = [10000, 11500, 9800, 12100, 11900, 12340];
+
+// ── NAV ──
+function goTo(page) {
+  document.querySelectorAll('.section-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+page)?.classList.add('active');
+
+  const titles = {
+    dashboard: 'Tableau de bord',
+    mandats: 'Gestion des Mandats',
+    transactions: 'Transactions',
+    budget: 'Budget & Dépenses',
+    rapports: 'Rapports',
+    previsions: 'Prévisions Financières',
+    alertes: 'Centre d\'Alertes'
+  };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+
+  document.querySelectorAll('.nav-item').forEach(item => {
+    if(item.getAttribute('onclick')?.includes(page)) item.classList.add('active');
+  });
+
+  if(page === 'sidebar') return;
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ── DATE ──
+const now = new Date();
+document.getElementById('pageDate').textContent = now.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+// ── RENDER BAR CHART ──
+function renderBarChart(id, months, income, expense) {
+  const el = document.getElementById(id);
+  if(!el) return;
+  const maxVal = Math.max(...income, ...expense);
+  el.innerHTML = months.map((m, i) => `
+    <div class="bar-wrap">
+      <div class="bar income" style="height:${(income[i]/maxVal*100)}%" data-tip="${income[i].toLocaleString('fr')} €"></div>
+      <div class="bar expense" style="height:${(expense[i]/maxVal*100)}%" data-tip="${expense[i].toLocaleString('fr')} €"></div>
+      <div class="bar-label">${m}</div>
+    </div>
+  `).join('');
+}
+
+// ── RENDER DONUT ──
+function renderDonut(containerId) {
+  const el = document.getElementById(containerId);
+  if(!el) return;
+  const items = [
+    { label:'Mandats', val:38750, pct:62, color:'#c9a84c' },
+    { label:'Commissions', val:4725, pct:8, color:'#4fa3e0' },
+    { label:'Charges', val:12340, pct:20, color:'#e05c6a' },
+    { label:'Services', val:6200, pct:10, color:'#9b6dff' }
+  ];
+  const r = 52, cx = 60, cy = 60, circ = 2*Math.PI*r;
+  let offset = 0;
+  const paths = items.map(it => {
+    const dash = (it.pct/100)*circ;
+    const gap = circ - dash;
+    const p = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${it.color}" stroke-width="14"
+      stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${-offset}" stroke-linecap="butt"
+      transform="rotate(-90 ${cx} ${cy})"/>`;
+    offset += dash;
+    return p;
+  }).join('');
+
+  el.innerHTML = `
+    <svg class="donut-svg" width="120" height="120" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface3)" stroke-width="14"/>
+      ${paths}
+    </svg>
+    <div class="donut-legend">
+      ${items.map(it => `
+        <div class="legend-item">
+          <div class="legend-dot" style="background:${it.color}"></div>
+          <div class="legend-label">${it.label}</div>
+          <div class="legend-val">${it.val.toLocaleString('fr')} €</div>
+          <div class="legend-pct">${it.pct}%</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ── RENDER MANDATS ──
+function renderMandatList() {
+  const el = document.getElementById('mandatList');
+  if(!el) return;
+  el.innerHTML = mandats.slice(0,5).map(m => `
+    <div class="mandat-item ${m.status}" onclick="goTo('mandats')">
+      <div class="mandat-avatar" style="background:${m.status==='actif'?'var(--green-dim)':m.status==='en-cours'?'var(--gold-dim)':'var(--surface3)'}">${m.emoji}</div>
+      <div class="mandat-info">
+        <div class="mandat-name">${m.client}</div>
+        <div class="mandat-type">${m.type}</div>
+      </div>
+      <div class="mandat-amount">
+        <div class="mandat-val">${m.amount.toLocaleString('fr')} €</div>
+        <div class="mandat-date">jusqu'au ${new Date(m.end).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── RENDER TX TABLE ──
+function renderTxTable(id, limit) {
+  const el = document.getElementById(id);
+  if(!el) return;
+  const data = limit ? transactions.slice(0, limit) : transactions;
+  el.innerHTML = `
+    <thead><tr>
+      <th>Libellé</th>
+      <th>Catégorie</th>
+      <th>Date</th>
+      <th style="text-align:right">Montant</th>
+    </tr></thead>
+    <tbody>
+    ${data.map(tx => `
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="tx-icon" style="background:${tx.type==='credit'?'var(--green-dim)':'var(--red-dim)'}">${tx.icon}</div>
+            <span>${tx.label}</span>
+          </div>
+        </td>
+        <td><span class="tag ${tx.type==='credit'?'tag-green':'tag-red'}">${tx.cat}</span></td>
+        <td style="color:var(--text3);font-size:12px;font-family:'DM Mono',monospace">${new Date(tx.date).toLocaleDateString('fr-FR')}</td>
+        <td style="text-align:right"><span class="tx-amount ${tx.type}">${tx.type==='credit'?'+':'-'}${tx.amount.toLocaleString('fr')} €</span></td>
+      </tr>
+    `).join('')}
+    </tbody>
+  `;
+}
+
+// ── RENDER MANDAT TABLE ──
+function renderMandatFullTable() {
+  const el = document.getElementById('mandatFullTable');
+  if(!el) return;
+  el.innerHTML = `
+    <thead><tr>
+      <th>Réf</th>
+      <th>Client</th>
+      <th>Type</th>
+      <th>Montant</th>
+      <th>Commission</th>
+      <th>Échéance</th>
+      <th>Statut</th>
+    </tr></thead>
+    <tbody>
+    ${mandats.map(m => `
+      <tr>
+        <td style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text3)">${m.id}</td>
+        <td><div style="display:flex;align-items:center;gap:8px">${m.emoji} ${m.client}</div></td>
+        <td style="color:var(--text2);font-size:12px">${m.type}</td>
+        <td><span style="font-family:'DM Mono',monospace;color:var(--gold2)">${m.amount.toLocaleString('fr')} €</span></td>
+        <td><span style="font-family:'DM Mono',monospace;color:var(--blue)">${Math.round(m.amount*m.commission/100).toLocaleString('fr')} €</span></td>
+        <td style="font-size:12px;color:var(--text3)">${new Date(m.end).toLocaleDateString('fr-FR')}</td>
+        <td><span class="tag ${m.status==='actif'?'tag-green':m.status==='en-cours'?'tag-gold':'tag-red'}">${m.status}</span></td>
+      </tr>
+    `).join('')}
+    </tbody>
+  `;
+}
+
+// ── MODALS ──
+function openModal() { document.getElementById('mandatModal').classList.add('open'); }
+function closeModal() { document.getElementById('mandatModal').classList.remove('open'); }
+function openTxModal() {
+  document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('txModal').classList.add('open');
+}
+function closeTxModal() { document.getElementById('txModal').classList.remove('open'); }
+
+// close on backdrop click
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => {
+  if(e.target === m) m.classList.remove('open');
+}));
+
+function saveMandat() {
+  const ref = document.getElementById('mRef').value;
+  const client = document.getElementById('mClient').value;
+  const amount = parseInt(document.getElementById('mAmount').value) || 0;
+  if(!client) { alert('Veuillez entrer un nom de client'); return; }
+  mandats.unshift({
+    id: ref || `MND-00${mandats.length+1}`,
+    client,
+    type: document.getElementById('mType').value,
+    amount,
+    commission: parseFloat(document.getElementById('mCommission').value) || 5,
+    status: document.getElementById('mStatus').value.toLowerCase().replace(' ','').replace('encoursdesiginature','en-cours'),
+    start: document.getElementById('mStart').value || new Date().toISOString().split('T')[0],
+    end: document.getElementById('mEnd').value || '2026-12-31',
+    emoji: '📋'
+  });
+  closeModal();
+  renderMandatList();
+  renderMandatFullTable();
+  // reset
+  ['mRef','mClient','mAmount','mCommission','mStart','mEnd','mNotes'].forEach(id => document.getElementById(id).value = '');
+}
+
+function saveTx() {
+  const label = document.getElementById('txLabel').value;
+  const amount = parseFloat(document.getElementById('txAmount').value) || 0;
+  if(!label) { alert('Veuillez entrer un libellé'); return; }
+  transactions.unshift({
+    id: `TRX-${String(transactions.length+1).padStart('3','0')}`,
+    label,
+    cat: document.getElementById('txCat').value,
+    amount,
+    type: document.getElementById('txType').value,
+    date: document.getElementById('txDate').value || new Date().toISOString().split('T')[0],
+    icon: document.getElementById('txType').value === 'credit' ? '📥' : '📤'
+  });
+  closeTxModal();
+  renderTxTable('txTable', 6);
+  renderTxTable('txFullTable');
+  ['txLabel','txAmount'].forEach(id => document.getElementById(id).value = '');
+}
+
+// ── BUDGET CHART ──
+function renderBudgetChart() {
+  const budgetMonths = ['Avr','Mai','Jun','Jul','Aou','Sep','Oct','Nov','Dec','Jan','Fév','Mar'];
+  const expData = [8500,9200,10100,9700,11000,10500,9800,11200,12000,12100,11900,12340];
+  const el = document.getElementById('budgetChart');
+  if(!el) return;
+  const max = Math.max(...expData);
+  el.innerHTML = budgetMonths.map((m,i) => `
+    <div class="bar-wrap">
+      <div class="bar expense" style="height:${(expData[i]/max*100)}%;background:linear-gradient(180deg,var(--purple),rgba(155,109,255,0.4))" data-tip="${expData[i].toLocaleString('fr')} €"></div>
+      <div class="bar-label">${m}</div>
+    </div>
+  `).join('');
+}
+
+// ── INIT ──
+renderBarChart('barChart', months, incomeData, expenseData);
+renderDonut('donutWrapper');
+renderDonut('budgetDonut');
+renderMandatList();
+renderTxTable('txTable', 6);
+renderTxTable('txFullTable');
+renderMandatFullTable();
+renderBudgetChart();
+</script>
+</body>
+</html>
